@@ -17,17 +17,17 @@ export default function PayScreen({ request, onPaid, onShort, onRuko }) {
     <div className="absolute inset-0 z-20 flex flex-col bg-indigo-950 text-white">
       <div className="flex items-center justify-between px-5 pt-4">
         <span className="text-sm font-semibold tracking-wide text-indigo-200">UPI · पेमेंट</span>
-        <span className="rounded bg-yellow-400 px-2 py-0.5 text-xs font-bold text-indigo-950">DEMO · no real money</span>
+        <span className="rounded bg-yellow-400 px-2 py-0.5 text-xs font-bold text-indigo-950">DEMO</span>
         <button onClick={onRuko} className="rounded-full bg-red-600 px-3 py-1 text-sm font-bold">रुको · Stop</button>
       </div>
-      <div className="px-5 pt-5">
+      <div className="px-5 pt-3">
         <div className="text-sm text-indigo-200">किसको · To</div>
         <div className="text-2xl font-bold">{request.payee}</div>
         <div className="mt-3 text-sm text-indigo-200">रकम · Amount</div>
         <div className="text-4xl font-bold">₹{request.amount.toLocaleString('en-IN')}</div>
         <div className="mt-2 text-sm text-emerald-300">✓ राहुल ने मंज़ूरी दी · Approved by Rahul</div>
       </div>
-      <div className="mt-5 px-5 text-center">
+      <div className="mt-3 px-5 text-center">
         <div className="text-xl">अपना UPI पिन डालिए</div>
         <div className="text-xs text-indigo-200">Enter your own UPI PIN · Saath never sees it</div>
         <div className="mt-3 flex justify-center gap-4" aria-label={`${digits.length} of 4 digits entered`}>
@@ -42,7 +42,7 @@ export default function PayScreen({ request, onPaid, onShort, onRuko }) {
             key={i}
             disabled={!k}
             onClick={() => press(k)}
-            className="h-14 rounded-xl bg-indigo-900 text-2xl font-semibold active:bg-indigo-700 disabled:invisible"
+            className="h-12 rounded-xl bg-indigo-900 text-2xl font-semibold active:bg-indigo-700 disabled:invisible"
           >
             {k}
           </button>

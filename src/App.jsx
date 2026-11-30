@@ -173,12 +173,12 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen px-4 py-6">
-      <header className="mx-auto mb-4 max-w-5xl text-center">
-        <h1 className="text-3xl font-bold text-stone-900">
+    <div className="min-h-screen px-4 py-2">
+      <header className="mx-auto mb-2 max-w-5xl text-center">
+        <h1 className="text-2xl font-bold text-stone-900">
           Saath <span className="text-amber-700">साथ</span>
         </h1>
-        <p className="text-stone-600">
+        <p className="text-sm text-stone-600">
           Dadi pays a bill by speaking Hindi. Rahul approves from his phone. Only she types her PIN.
         </p>
       </header>
@@ -226,7 +226,7 @@ export default function App() {
         </PhoneFrame>
       </main>
 
-      <section className="mx-auto mt-6 flex max-w-5xl flex-wrap items-center justify-center gap-3 text-sm text-stone-700">
+      <section className="mx-auto mt-3 flex max-w-5xl flex-wrap items-center justify-center gap-3 text-sm text-stone-700">
         <button onClick={reset} className="rounded-lg bg-stone-800 px-3 py-2 font-semibold text-white">
           ↺ Reset demo
         </button>

@@ -1,6 +1,6 @@
 export default function RequestPath({ trips, show }) {
   return (
-    <div className="relative flex h-[740px] w-36 flex-col items-center justify-center self-end">
+    <div className="relative flex w-36 flex-col items-center justify-center self-end" style={{ height: 'min(740px, calc(100vh - 140px))' }}>
       <div className="absolute left-2 right-2 top-1/2 border-t-2 border-dashed border-stone-300" />
       {show &&
         trips.map((t) => (
