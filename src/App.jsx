@@ -1,0 +1,252 @@
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import PhoneFrame from './components/PhoneFrame.jsx'
+import DadiPhone from './components/DadiPhone.jsx'
+import RahulPhone from './components/RahulPhone.jsx'
+import RequestPath from './components/RequestPath.jsx'
+import { flowReducer, initialState } from './lib/flow.js'
+import { createBus } from './lib/bus.js'
+import { listen, speak, stopSpeaking, isSpeechSupported } from './lib/speech.js'
+import { parseIntent, hasPinDigits } from './lib/intent.js'
+import { COPY } from './copy.js'
+
+const SPOKEN_ON_ENTER = {
+  pin: 'approved',
+  paid: 'paid',
+  denied: 'denied',
+  timeout: 'timeout',
+  choices: 'choices',
+  calling: 'calling',
+  incoming: 'incoming',
+}
+
+// Pick the alternative that we understand, if Chrome's first guess is not one.
+function bestTranscript(text, alternatives = []) {
+  const all = [text, ...alternatives]
+  return all.find((t) => parseIntent(t) !== 'UNKNOWN') || text
+}
+
+export default function App() {
+  const [state, dispatch] = useReducer(flowReducer, initialState)
+  const bus = useMemo(() => createBus({ delayMs: 600 }), [])
+  const [caption, setCaption] = useState(COPY.greeting)
+  const [speaking, setSpeaking] = useState(false)
+  const [live, setLive] = useState('')
+  const [typeMode, setTypeMode] = useState(!isSpeechSupported())
+  const [slowRahul, setSlowRahul] = useState(false)
+  const [showPath, setShowPath] = useState(true)
+  const [lang, setLang] = useState('hi-IN')
+  const [trips, setTrips] = useState([])
+  const [sending, setSending] = useState(false)
+  const [waitingSince, setWaitingSince] = useState(0)
+  const stopListenRef = useRef(() => {})
+  const sayToken = useRef(0)
+  const prevKey = useRef('')
+
+  // Both phones apply what arrives over the (simulated) network to the shared state.
+  useEffect(() => {
+    const offD = bus.subscribe('dadi', dispatch)
+    const offR = bus.subscribe('rahul', dispatch)
+    const offT = bus.onTravel((t) => {
+      const key = `${Date.now()}-${Math.random()}`
+      const label = t.msg.type === 'REQUEST_SENT' ? '₹ request' : t.msg.type.replace('RAHUL_', '').toLowerCase()
+      setTrips((ts) => [...ts, { ...t, key, label }])
+      setTimeout(() => setTrips((ts) => ts.filter((x) => x.key !== key)), t.delayMs + 50)
+    })
+    return () => {
+      offD()
+      offR()
+      offT()
+    }
+  }, [bus])
+
+  const say = useCallback(async (key) => {
+    const line = COPY[key]
+    if (!line) return
+    const token = ++sayToken.current
+    setCaption(line)
+    setSpeaking(true)
+    await speak(line.hi)
+    if (token === sayToken.current) setSpeaking(false)
+  }, [])
+
+  // React to state changes: speak, send the request, start the timeout.
+  useEffect(() => {
+    const key = `${state.dadi}|${state.notice}|${state.request?.id || ''}`
+    if (key === prevKey.current) return
+    prevKey.current = key
+
+    if (state.dadi === 'thinking') {
+      const words = state.heard || 'बिजली का बिल भर दो'
+      const token = sayToken.current + 1 // the token say() is about to take
+      say('billAsk').then(() => {
+        // Ruko or Reset during the sentence bumps the token: then nothing is sent.
+        if (sayToken.current === token) bus.send('rahul', { type: 'REQUEST_SENT', id: `r${Date.now()}`, words })
+      })
+      return
+    }
+    if (state.dadi === 'waiting') {
+      setWaitingSince(Date.now())
+      setCaption(COPY.waiting)
+      return
+    }
+    if (SPOKEN_ON_ENTER[state.dadi]) {
+      say(SPOKEN_ON_ENTER[state.dadi])
+      return
+    }
+    if (state.dadi === 'home' && state.notice) say(state.notice)
+  }, [state.dadi, state.notice, state.request?.id, state.heard, say, bus])
+
+  // Rahul's reply timer, kept on Dadi's phone.
+  useEffect(() => {
+    if (state.dadi !== 'waiting' || !state.request) return
+    const id = state.request.id
+    const t = setTimeout(() => dispatch({ type: 'TIMEOUT', id }), slowRahul ? 5000 : 60000)
+    return () => clearTimeout(t)
+  }, [state.dadi, state.request, slowRahul])
+
+  // Clear "Sending…" once Rahul's answer has arrived.
+  useEffect(() => {
+    setSending(false)
+  }, [state.rahul, state.request?.status])
+
+  const onBolo = () => {
+    if (speaking || state.dadi === 'listening') return
+    dispatch({ type: 'LISTEN' })
+    setLive('')
+    stopListenRef.current = listen({
+      lang,
+      onInterim: (t) => setLive(hasPinDigits(t) ? '••••' : t),
+      onFinal: (t, alts) => {
+        const text = bestTranscript(t, alts)
+        setLive(hasPinDigits(text) ? '••••' : text)
+        dispatch({ type: 'HEARD', text })
+      },
+      onSilence: () => {
+        setLive('')
+        dispatch({ type: 'SILENCE' })
+      },
+      onError: (code) => {
+        setLive('')
+        dispatch({ type: 'BACK_HOME' })
+        setTypeMode(true)
+        if (code === 'blocked' || code === 'unsupported') say('micBlocked')
+        else say('notHeard')
+      },
+    })
+  }
+
+  const onRuko = () => {
+    stopListenRef.current()
+    stopSpeaking()
+    sayToken.current++
+    setSpeaking(false)
+    setLive('')
+    dispatch({ type: 'CANCEL' })
+  }
+
+  const onTyped = (text) => {
+    if (['waiting', 'pin', 'incoming', 'calling', 'thinking'].includes(state.dadi)) return
+    setLive(hasPinDigits(text) ? '••••' : text)
+    dispatch({ type: 'LISTEN' })
+    dispatch({ type: 'HEARD', text })
+  }
+
+  const rahulSend = (type) => {
+    if (!state.request) return
+    setSending(true)
+    bus.send('dadi', { type, id: state.request.id })
+  }
+
+  const reset = () => {
+    stopListenRef.current()
+    stopSpeaking()
+    sayToken.current++
+    setSpeaking(false)
+    setLive('')
+    setCaption(COPY.greeting)
+    prevKey.current = ''
+    dispatch({ type: 'RESET' })
+  }
+
+  return (
+    <div className="min-h-screen px-4 py-6">
+      <header className="mx-auto mb-4 max-w-5xl text-center">
+        <h1 className="text-3xl font-bold text-stone-900">
+          Saath <span className="text-amber-700">साथ</span>
+        </h1>
+        <p className="text-stone-600">
+          Dadi pays a bill by speaking Hindi. Rahul approves from his phone. Only she types her PIN.
+        </p>
+      </header>
+
+      <main className="mx-auto flex max-w-5xl flex-wrap items-end justify-center gap-2">
+        <PhoneFrame label="Dadi’s phone" sublabel="Lucknow · speaks Hindi" tone="amber">
+          <DadiPhone
+            state={state}
+            caption={caption}
+            speaking={speaking}
+            live={live}
+            typeMode={typeMode}
+            waitingSince={waitingSince}
+            onBolo={onBolo}
+            onRuko={onRuko}
+            onTyped={onTyped}
+            onChoose={(intent, label) => dispatch({ type: 'CHOOSE', intent, label })}
+            onHome={() => {
+              dispatch({ type: 'BACK_HOME' })
+              setCaption(COPY.greeting)
+              setLive('')
+            }}
+            onPaid={() =>
+              dispatch({ type: 'PIN_DONE', at: new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) })
+            }
+            onShortPin={() => say('pinLength')}
+            onCallEnd={() => {
+              stopSpeaking()
+              dispatch({ type: 'CALL_END' })
+            }}
+          />
+        </PhoneFrame>
+
+        <RequestPath trips={trips} show={showPath} />
+
+        <PhoneFrame label="Rahul’s phone" sublabel="Bengaluru · her son" tone="slate">
+          <RahulPhone
+            state={state}
+            sending={sending}
+            onApprove={() => rahulSend('RAHUL_APPROVE')}
+            onDeny={() => rahulSend('RAHUL_DENY')}
+            onCall={() => rahulSend('RAHUL_CALL')}
+            onPlay={() => state.request && speak(state.request.words)}
+          />
+        </PhoneFrame>
+      </main>
+
+      <section className="mx-auto mt-6 flex max-w-5xl flex-wrap items-center justify-center gap-3 text-sm text-stone-700">
+        <button onClick={reset} className="rounded-lg bg-stone-800 px-3 py-2 font-semibold text-white">
+          ↺ Reset demo
+        </button>
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={typeMode} onChange={(e) => setTypeMode(e.target.checked)} /> Type instead of speak
+        </label>
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={slowRahul} onChange={(e) => setSlowRahul(e.target.checked)} /> Rahul slow (5 s timeout)
+        </label>
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={showPath} onChange={(e) => setShowPath(e.target.checked)} /> Show request path
+        </label>
+        <label className="flex items-center gap-1">
+          Speech:
+          <select value={lang} onChange={(e) => setLang(e.target.value)} className="rounded border px-1 py-0.5">
+            <option value="hi-IN">Hindi (hi-IN)</option>
+            <option value="en-IN">Hinglish (en-IN)</option>
+          </select>
+        </label>
+      </section>
+      <p className="mx-auto mt-2 max-w-5xl text-center text-xs text-stone-500">
+        Best in desktop Google Chrome; allow the microphone. Bill and payment are simulated: no real money moves and no PIN is
+        stored.
+      </p>
+    </div>
+  )
+}

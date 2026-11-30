@@ -1,3 +1,10 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@keyframes trip-right { from { left: 0; opacity: 1 } to { left: calc(100% - 4.5rem); opacity: 1 } }
+@keyframes trip-left { from { left: calc(100% - 4.5rem) } to { left: 0 } }
+.trip-right { animation-name: trip-right; animation-timing-function: ease-in-out; animation-fill-mode: forwards; }
+.trip-left { animation-name: trip-left; animation-timing-function: ease-in-out; animation-fill-mode: forwards; }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.6) } 100% { box-shadow: 0 0 0 26px rgba(234, 88, 12, 0) } }
+.mic-live { animation: pulse-ring 1.2s infinite; }
