@@ -6,7 +6,7 @@ export default function PhoneFrame({ label, sublabel, children, tone = 'amber' }
         <div className="text-base font-bold text-stone-800">{label}</div>
         <div className="text-xs text-stone-500">{sublabel}</div>
       </div>
-      <div className="relative w-[360px] min-h-[600px] rounded-[48px] bg-stone-900 p-3 shadow-2xl" style={{ height: 'min(740px, calc(100vh - 140px))' }}>
+      <div className="relative w-[360px] rounded-[48px] bg-stone-900 p-3 shadow-2xl" style={{ height: 'min(740px, max(560px, calc(100vh - 100px)))' }}>
         <div className={`flex h-full flex-col overflow-hidden rounded-[38px] ${tone === 'amber' ? 'bg-amber-50' : 'bg-slate-50'}`}>
           <div className="flex items-center justify-between px-6 pt-3 pb-1 text-xs font-semibold text-stone-600">
             <span>{now}</span>

@@ -73,6 +73,7 @@ export default function DadiPhone({
 
   return (
     <>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-2">
       <div className="px-5 pt-2">
         <div className="text-[26px] font-bold text-amber-900">साथ</div>
         <div className="text-sm text-stone-500">Saath · आपकी आवाज़ से फ़ोन</div>
@@ -112,7 +113,9 @@ export default function DadiPhone({
         </div>
       )}
 
-      <div className="mt-auto px-4 pb-4">
+      </div>
+
+      <div className="shrink-0 border-t border-amber-100 px-4 pb-4 pt-2">
         {typeMode && (
           <form
             className="mb-3 flex gap-2"
