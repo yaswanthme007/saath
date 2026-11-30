@@ -2,3 +2,8 @@ node_modules/
 dist/
 .superpowers/
 *.log
+
+# Team working notes (kept locally, not published)
+STATUS.md
+activity*.md
+docs/
