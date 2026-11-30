@@ -7,3 +7,4 @@ dist/
 STATUS.md
 activity*.md
 docs/
+.claude/
