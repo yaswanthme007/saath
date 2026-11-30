@@ -7,7 +7,10 @@ import { flowReducer, initialState } from './lib/flow.js'
 import { createBus } from './lib/bus.js'
 import { listen, speak, stopSpeaking, isSpeechSupported } from './lib/speech.js'
 import { parseIntent, maskForDisplay } from './lib/intent.js'
-import { COPY } from './copy.js'
+import { COPY, DEFAULT_WORDS } from './copy.js'
+
+const SPEECH_LANG = { en: 'en-IN', hi: 'hi-IN' }
+const isHindiText = (text = '') => /[ऀ-ॿ]/.test(text)
 
 const SPOKEN_ON_ENTER = {
   pin: 'approved',
@@ -34,7 +37,9 @@ export default function App() {
   const [typeMode, setTypeMode] = useState(!isSpeechSupported())
   const [slowRahul, setSlowRahul] = useState(false)
   const [showPath, setShowPath] = useState(true)
-  const [lang, setLang] = useState('hi-IN')
+  const [lang, setLang] = useState('en') // English first; Hindi is one tap away
+  const langRef = useRef(lang)
+  langRef.current = lang
   const [trips, setTrips] = useState([])
   const [sending, setSending] = useState(false)
   const [waitingSince, setWaitingSince] = useState(0)
@@ -68,7 +73,8 @@ export default function App() {
     const token = ++sayToken.current
     setCaption(line)
     setSpeaking(true)
-    await speak(line.hi)
+    const l = langRef.current
+    await speak(line[l] || line.en, l)
     if (token === sayToken.current) setSpeaking(false)
   }, [])
 
@@ -79,7 +85,7 @@ export default function App() {
     prevKey.current = key
 
     if (state.dadi === 'thinking') {
-      const words = state.heard || 'बिजली का बिल भर दो'
+      const words = state.heard || DEFAULT_WORDS[langRef.current]
       const token = sayToken.current + 1 // the token say() is about to take
       say('billAsk').then(() => {
         // Ruko or Reset during the sentence bumps the token: then nothing is sent.
@@ -117,7 +123,7 @@ export default function App() {
     dispatch({ type: 'LISTEN' })
     setLive('')
     stopListenRef.current = listen({
-      lang,
+      lang: SPEECH_LANG[lang],
       onInterim: (t) => setLive(maskForDisplay(t)),
       onFinal: (t, alts) => {
         const text = bestTranscript(t, alts)
@@ -179,12 +185,32 @@ export default function App() {
           Saath <span className="text-amber-700">साथ</span>
         </h1>
         <p className="text-sm text-stone-600">
-          Dadi pays a bill by speaking Hindi. Rahul approves from his phone. Only she types her PIN.
+          Dadi pays a bill by voice. Rahul approves from his phone. Only she types her PIN.
         </p>
+        <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-white p-1 text-sm shadow-sm" role="group" aria-label="Language">
+          {[
+            ['en', 'English'],
+            ['hi', 'हिन्दी Hindi'],
+          ].map(([code, name]) => (
+            <button
+              key={code}
+              onClick={() => {
+                stopListenRef.current()
+                stopSpeaking()
+                setLang(code)
+              }}
+              aria-pressed={lang === code}
+              className={`rounded-full px-3 py-0.5 font-semibold ${lang === code ? 'bg-amber-600 text-white' : 'text-stone-600'}`}
+            >
+              {name}
+            </button>
+          ))}
+          <span className="px-2 text-xs text-stone-400">more Indian languages next</span>
+        </div>
       </header>
 
       <main className="mx-auto flex max-w-5xl flex-wrap items-end justify-center gap-2">
-        <PhoneFrame label="Dadi’s phone" sublabel="Lucknow · speaks Hindi" tone="amber">
+        <PhoneFrame label="Dadi’s phone" sublabel="Lucknow" tone="amber">
           <DadiPhone
             state={state}
             caption={caption}
@@ -192,6 +218,7 @@ export default function App() {
             live={live}
             typeMode={typeMode}
             waitingSince={waitingSince}
+            lang={lang}
             onBolo={onBolo}
             onRuko={onRuko}
             onTyped={onTyped}
@@ -221,7 +248,7 @@ export default function App() {
             onApprove={() => rahulSend('RAHUL_APPROVE')}
             onDeny={() => rahulSend('RAHUL_DENY')}
             onCall={() => rahulSend('RAHUL_CALL')}
-            onPlay={() => state.request && speak(state.request.words)}
+            onPlay={() => state.request && speak(state.request.words, isHindiText(state.request.words) ? 'hi' : 'en')}
           />
         </PhoneFrame>
       </main>
@@ -239,16 +266,9 @@ export default function App() {
         <label className="flex items-center gap-1">
           <input type="checkbox" checked={showPath} onChange={(e) => setShowPath(e.target.checked)} /> Show request path
         </label>
-        <label className="flex items-center gap-1">
-          Speech:
-          <select value={lang} onChange={(e) => setLang(e.target.value)} className="rounded border px-1 py-0.5">
-            <option value="hi-IN">Hindi (hi-IN)</option>
-            <option value="en-IN">Hinglish (en-IN)</option>
-          </select>
-        </label>
       </section>
       <p className="mx-auto mt-2 max-w-5xl text-center text-xs text-stone-500">
-        Best in desktop Google Chrome; allow the microphone. Bill and payment are simulated: no real money moves and no PIN is
+        Best in desktop Google Chrome; allow the microphone. English understands Hinglish too. Bill and payment are simulated: no real money moves and no PIN is
         stored.
       </p>
     </div>

@@ -1,4 +1,4 @@
-// Turns what Dadi said (Devanagari or Roman Hindi/Hinglish) into one intent.
+// Turns what Dadi said (English, Hinglish, or Hindi in Devanagari or Roman script) into one intent.
 
 const DIGIT = /[0-9०-९]/g
 
@@ -20,16 +20,17 @@ function has(padded, phrases) {
   return phrases.some((p) => padded.includes(` ${p.normalize('NFC')} `))
 }
 
-const PIN_WORDS = ['pin', 'पिन', 'पिन नंबर', 'otp', 'ओटीपी']
+const PIN_WORDS = ['pin', 'password', 'पिन', 'पिन नंबर', 'otp', 'ओटीपी']
 const NUMBER_WORDS = ['ek', 'do', 'teen', 'char', 'chaar', 'paanch', 'panch', 'chhe', 'che', 'saat', 'aath', 'nau', 'shunya', 'zero',
+  'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
   'एक', 'दो', 'तीन', 'चार', 'पांच', 'पाँच', 'छह', 'छः', 'सात', 'आठ', 'नौ', 'शून्य', 'ज़ीरो', 'जीरो']
-const CANCEL = ['ruko', 'ruk jao', 'band karo', 'cancel', 'stop', 'रुको', 'रुक जाओ', 'बंद करो']
-const BILL = ['bill', 'बिल', 'bijli', 'बिजली', 'light', 'लाइट', 'electricity', 'इलेक्ट्रिसिटी']
+const CANCEL = ['ruko', 'ruk jao', 'band karo', 'cancel', 'stop', 'stop it', 'रुको', 'रुक जाओ', 'बंद करो']
+const BILL = ['bill', 'बिल', 'bijli', 'बिजली', 'light', 'लाइट', 'electricity', 'electric', 'power', 'इलेक्ट्रिसिटी']
 const PAY = ['bhar', 'bharo', 'bhar do', 'bharna', 'pay', 'payment', 'jama', 'de do', 'chukao',
   'भर', 'भरो', 'भर दो', 'भरना', 'पे', 'पेमेंट', 'जमा', 'चुकाओ', 'दे दो']
 const CALL = ['phone', 'call', 'फोन', 'फ़ोन', 'कॉल']
-const RAHUL = ['rahul', 'राहुल', 'beta', 'बेटा']
-const YES = ['haan', 'han', 'ha', 'ji', 'ji haan', 'theek hai', 'thik hai', 'yes', 'ok', 'okay',
+const RAHUL = ['rahul', 'राहुल', 'beta', 'बेटा', 'son', 'my son']
+const YES = ['haan', 'han', 'ha', 'ji', 'ji haan', 'theek hai', 'thik hai', 'yes', 'yeah', 'yep', 'sure', 'ok', 'okay', 'go ahead',
   'हाँ', 'हां', 'हा', 'जी', 'जी हाँ', 'ठीक है', 'ओके']
 const NO = ['nahi', 'nahin', 'na', 'no', 'mat', 'नहीं', 'नही', 'ना', 'मत']
 

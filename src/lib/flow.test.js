@@ -15,7 +15,7 @@ describe('flowReducer happy path', () => {
     const s = run(sent)
     expect(s.dadi).toBe('waiting')
     expect(s.rahul).toBe('request')
-    expect(s.request).toMatchObject({ id: 'r1', amount: 1240, payee: 'Bijli Vibhag', status: 'pending' })
+    expect(s.request).toMatchObject({ id: 'r1', amount: 1240, payee: 'City Electricity Board', status: 'pending' })
   })
   it('opens the PIN screen only after Rahul approves', () => {
     const s = run([...sent, { type: 'RAHUL_APPROVE', id: 'r1' }])

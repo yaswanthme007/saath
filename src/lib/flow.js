@@ -12,7 +12,7 @@ export const initialState = {
   notice: null, // notHeard | notUnderstood | pinWarning | cancelled | null
 }
 
-const BILL = { amount: 1240, payee: 'Bijli Vibhag' }
+const BILL = { amount: 1240, payee: 'City Electricity Board' }
 const BUSY = ['waiting', 'incoming', 'pin', 'thinking', 'calling']
 
 function startIntent(state, intent, text) {

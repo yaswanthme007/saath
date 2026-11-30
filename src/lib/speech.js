@@ -11,10 +11,25 @@ export function pickHindiVoice(voices = []) {
   return hindi.find((v) => /google/i.test(v.name)) || hindi[0] || null
 }
 
-let cachedVoice = null
+// English: Indian English first, then a Google English voice, then any English voice.
+export function pickVoice(voices = [], lang = 'en') {
+  if (lang === 'hi') return pickHindiVoice(voices)
+  const en = voices.filter((v) => /^en([-_]|$)/i.test(v.lang || ''))
+  return (
+    en.find((v) => /^en[-_]IN$/i.test(v.lang) && /google|heera|neerja|female/i.test(v.name)) ||
+    en.find((v) => /^en[-_]IN$/i.test(v.lang)) ||
+    en.find((v) => /google/i.test(v.name)) ||
+    en[0] ||
+    null
+  )
+}
+
+const cachedVoice = { en: null, hi: null }
 function loadVoice() {
   if (typeof window === 'undefined' || !window.speechSynthesis) return
-  cachedVoice = pickHindiVoice(window.speechSynthesis.getVoices())
+  const voices = window.speechSynthesis.getVoices()
+  cachedVoice.en = pickVoice(voices, 'en')
+  cachedVoice.hi = pickVoice(voices, 'hi')
 }
 if (typeof window !== 'undefined' && window.speechSynthesis) {
   loadVoice()
@@ -23,22 +38,23 @@ if (typeof window !== 'undefined' && window.speechSynthesis) {
 
 export function hasHindiVoice() {
   loadVoice()
-  return Boolean(cachedVoice)
+  return Boolean(cachedVoice.hi)
 }
 
 // Resolves when speaking ends. Never rejects: captions carry the meaning if audio fails.
-export function speak(text) {
+export function speak(text, lang = 'en') {
   return new Promise((resolve) => {
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : null
     if (!synth || !text) return resolve()
     synth.cancel()
     loadVoice()
+    const voice = cachedVoice[lang]
     // No Hindi voice on this computer: captions only, rather than an English voice mangling Hindi.
-    if (!cachedVoice) return setTimeout(resolve, 1200)
+    if (lang === 'hi' && !voice) return setTimeout(resolve, 1200)
     const u = new SpeechSynthesisUtterance(text)
-    u.lang = 'hi-IN'
-    if (cachedVoice) u.voice = cachedVoice
-    u.rate = 0.92
+    u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'
+    if (voice) u.voice = voice
+    u.rate = 0.95
     let done = false
     const finish = () => {
       if (done) return
@@ -58,7 +74,7 @@ export function stopSpeaking() {
 }
 
 // Starts one recognition session. Returns stop(); after stop() no callback fires.
-export function listen({ lang = 'hi-IN', silenceMs = 6000, onInterim, onFinal, onSilence, onError }) {
+export function listen({ lang = 'en-IN', silenceMs = 6000, onInterim, onFinal, onSilence, onError }) {
   if (!SR) {
     onError?.('unsupported')
     return () => {}
