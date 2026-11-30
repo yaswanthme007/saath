@@ -4,6 +4,7 @@ const DIGIT = /[0-9०-९]/g
 
 export function normalise(text = '') {
   return String(text)
+    .normalize('NFC')
     .toLowerCase()
     .replace(/[.,!?।॥"'“”‘’:;()\-]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -16,7 +17,7 @@ export function hasPinDigits(text = '') {
 
 // Whole-word / whole-phrase match. \b does not work for Devanagari, so pad with spaces.
 function has(padded, phrases) {
-  return phrases.some((p) => padded.includes(` ${p} `))
+  return phrases.some((p) => padded.includes(` ${p.normalize('NFC')} `))
 }
 
 const PIN_WORDS = ['pin', 'पिन', 'पिन नंबर', 'otp', 'ओटीपी']
@@ -44,4 +45,10 @@ export function parseIntent(text = '') {
   if (has(padded, NO)) return 'NO'
   if (has(padded, YES)) return 'YES'
   return 'UNKNOWN'
+}
+
+// What may be shown on screen for something Dadi said or typed: never a PIN.
+export function maskForDisplay(text = '') {
+  if (parseIntent(text) === 'PIN_SPOKEN') return '••••'
+  return String(text).replace(DIGIT, '•')
 }

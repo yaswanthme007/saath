@@ -41,6 +41,8 @@ export function flowReducer(state, event) {
       return { ...state, dadi: 'listening', heard: '', notice: null }
     case 'HEARD':
       if (state.dadi !== 'listening') return state
+      // Spoken "ruko" is the same as the Ruko button: it also cancels an open request.
+      if (parseIntent(event.text) === 'CANCEL') return flowReducer(state, { type: 'CANCEL' })
       return startIntent(state, parseIntent(event.text), event.text)
     case 'CHOOSE':
       if (BUSY.includes(state.dadi)) return state

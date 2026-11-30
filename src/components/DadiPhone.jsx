@@ -80,7 +80,7 @@ export default function DadiPhone({
 
       <BillCard paid={paid} highlight={['thinking', 'waiting'].includes(dadi)} />
 
-      {dadi === 'waiting' && <Waiting since={waitingSince} />}
+      {dadi === 'waiting' && <Waiting since={waitingSince || Date.now()} />}
 
       {result && (
         <div className="mx-4 mt-3 rounded-2xl bg-white p-4 text-center shadow-sm">

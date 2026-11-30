@@ -106,6 +106,13 @@ describe('flowReducer when things go wrong', () => {
     expect(s.dadi).toBe('thinking')
     expect(s.misses).toBe(0)
   })
+  it('cancels an open request on both phones when Dadi says ruko', () => {
+    const timedOut = run([...sent, { type: 'TIMEOUT', id: 'r1' }, { type: 'BACK_HOME' }])
+    const s = run([{ type: 'LISTEN' }, { type: 'HEARD', text: 'ruko' }], timedOut)
+    expect(s.request.status).toBe('cancelled')
+    expect(s.rahul).toBe('cancelled')
+    expect(run([{ type: 'RAHUL_APPROVE', id: 'r1' }], s).dadi).toBe('home')
+  })
   it('resets everything', () => {
     expect(run([...sent, { type: 'RESET' }])).toEqual(initialState)
   })

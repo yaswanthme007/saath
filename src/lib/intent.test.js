@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseIntent, hasPinDigits, normalise } from './intent.js'
+import { parseIntent, hasPinDigits, normalise, maskForDisplay } from './intent.js'
 
 describe('parseIntent', () => {
   it('understands the bill request in Roman Hindi', () => {
@@ -58,5 +58,26 @@ describe('hasPinDigits', () => {
 describe('normalise', () => {
   it('lowercases and strips punctuation and extra spaces', () => {
     expect(normalise('  Bijli  KA bill, bhar do।  ')).toBe('bijli ka bill bhar do')
+  })
+})
+
+describe('maskForDisplay', () => {
+  it('hides a PIN spoken as number words', () => {
+    expect(maskForDisplay('मेरा पिन एक दो तीन चार')).toBe('••••')
+  })
+  it('hides a PIN spoken as digits', () => {
+    expect(maskForDisplay('mera pin 1234 hai')).toBe('••••')
+  })
+  it('replaces even one or two digits while speech is still coming in', () => {
+    expect(maskForDisplay('मेरा पिन 12')).toBe('मेरा पिन ••')
+  })
+  it('leaves normal requests alone', () => {
+    expect(maskForDisplay('बिजली का बिल भर दो')).toBe('बिजली का बिल भर दो')
+  })
+})
+
+describe('Unicode forms', () => {
+  it('matches a precomposed nukta letter from Chrome', () => {
+    expect(parseIntent('राहुल को फ़ोन करो')).toBe('CALL_RAHUL')
   })
 })

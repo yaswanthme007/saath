@@ -33,6 +33,8 @@ export function speak(text) {
     if (!synth || !text) return resolve()
     synth.cancel()
     loadVoice()
+    // No Hindi voice on this computer: captions only, rather than an English voice mangling Hindi.
+    if (!cachedVoice) return setTimeout(resolve, 1200)
     const u = new SpeechSynthesisUtterance(text)
     u.lang = 'hi-IN'
     if (cachedVoice) u.voice = cachedVoice
@@ -46,7 +48,7 @@ export function speak(text) {
     u.onend = finish
     u.onerror = finish
     // Chrome sometimes never fires onend; do not hang the flow.
-    setTimeout(finish, Math.max(2500, text.length * 110))
+    setTimeout(finish, Math.max(3000, text.length * 160))
     synth.speak(u)
   })
 }

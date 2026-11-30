@@ -6,7 +6,7 @@ import RequestPath from './components/RequestPath.jsx'
 import { flowReducer, initialState } from './lib/flow.js'
 import { createBus } from './lib/bus.js'
 import { listen, speak, stopSpeaking, isSpeechSupported } from './lib/speech.js'
-import { parseIntent, hasPinDigits } from './lib/intent.js'
+import { parseIntent, maskForDisplay } from './lib/intent.js'
 import { COPY } from './copy.js'
 
 const SPOKEN_ON_ENTER = {
@@ -44,7 +44,10 @@ export default function App() {
 
   // Both phones apply what arrives over the (simulated) network to the shared state.
   useEffect(() => {
-    const offD = bus.subscribe('dadi', dispatch)
+    const offD = bus.subscribe('dadi', (m) => {
+      dispatch(m)
+      setSending(false) // Rahul's reply has arrived, whatever it changed
+    })
     const offR = bus.subscribe('rahul', dispatch)
     const offT = bus.onTravel((t) => {
       const key = `${Date.now()}-${Math.random()}`
@@ -104,10 +107,10 @@ export default function App() {
     return () => clearTimeout(t)
   }, [state.dadi, state.request, slowRahul])
 
-  // Clear "Sending…" once Rahul's answer has arrived.
+  // If the screen leaves "listening" for any reason (Ruko, a late approval), the mic goes off too.
   useEffect(() => {
-    setSending(false)
-  }, [state.rahul, state.request?.status])
+    if (state.dadi !== 'listening') stopListenRef.current()
+  }, [state.dadi])
 
   const onBolo = () => {
     if (speaking || state.dadi === 'listening') return
@@ -115,10 +118,10 @@ export default function App() {
     setLive('')
     stopListenRef.current = listen({
       lang,
-      onInterim: (t) => setLive(hasPinDigits(t) ? '••••' : t),
+      onInterim: (t) => setLive(maskForDisplay(t)),
       onFinal: (t, alts) => {
         const text = bestTranscript(t, alts)
-        setLive(hasPinDigits(text) ? '••••' : text)
+        setLive(maskForDisplay(text))
         dispatch({ type: 'HEARD', text })
       },
       onSilence: () => {
@@ -128,9 +131,10 @@ export default function App() {
       onError: (code) => {
         setLive('')
         dispatch({ type: 'BACK_HOME' })
-        setTypeMode(true)
-        if (code === 'blocked' || code === 'unsupported') say('micBlocked')
-        else say('notHeard')
+        if (code === 'blocked' || code === 'unsupported') {
+          setTypeMode(true)
+          say('micBlocked')
+        } else say('notHeard') // e.g. a network blip: just ask again
       },
     })
   }
@@ -146,7 +150,7 @@ export default function App() {
 
   const onTyped = (text) => {
     if (['waiting', 'pin', 'incoming', 'calling', 'thinking'].includes(state.dadi)) return
-    setLive(hasPinDigits(text) ? '••••' : text)
+    setLive(maskForDisplay(text))
     dispatch({ type: 'LISTEN' })
     dispatch({ type: 'HEARD', text })
   }
