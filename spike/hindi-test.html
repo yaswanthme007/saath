@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saath Hindi speech test</title>
+<style>
+  body { font: 20px system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; background: #fff; color: #111; }
+  button { font-size: 22px; padding: 14px 22px; margin: 6px 6px 6px 0; border-radius: 12px; border: 0; background: #1d4ed8; color: #fff; cursor: pointer; }
+  button.alt { background: #047857; }
+  pre { background: #f3f4f6; padding: 12px; border-radius: 10px; white-space: pre-wrap; min-height: 80px; }
+  label { font-size: 18px; }
+</style>
+</head>
+<body>
+<h1>Saath: Hindi speech test</h1>
+<p>1. Click <b>Listen</b>, allow the mic, and say: <b>"बिजली का बिल भर दो"</b>, then "Bijli ka bill bhar do", then "light ka bill pay karo".</p>
+<label>Language:
+  <select id="lang"><option value="hi-IN">hi-IN (Hindi)</option><option value="en-IN">en-IN (Indian English)</option></select>
+</label>
+<div><button id="listen">🎤 Listen</button></div>
+<pre id="out">Results will appear here.</pre>
+<p>2. Click <b>Speak</b> to hear Saath's reply in Hindi.</p>
+<div><button class="alt" id="speak">🔊 Speak</button></div>
+<pre id="voices">Hindi voices will be listed here.</pre>
+<script>
+const out = document.getElementById('out');
+const vout = document.getElementById('voices');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function log(t) { out.textContent += '\n' + t; }
+
+document.getElementById('listen').onclick = () => {
+  if (!SR) { out.textContent = 'FAIL: this browser has no speech recognition. Use Google Chrome.'; return; }
+  const r = new SR();
+  r.lang = document.getElementById('lang').value;
+  r.interimResults = true;
+  r.maxAlternatives = 3;
+  out.textContent = 'Listening in ' + r.lang + ' ... speak now';
+  r.onresult = (e) => {
+    const res = e.results[e.results.length - 1];
+    if (res.isFinal) {
+      const alts = Array.from(res).map((a, i) => `  ${i + 1}. "${a.transcript}" (confidence ${a.confidence.toFixed(2)})`);
+      log('FINAL:\n' + alts.join('\n'));
+    } else {
+      log('interim: ' + res[0].transcript);
+    }
+  };
+  r.onerror = (e) => log('ERROR: ' + e.error);
+  r.onend = () => log('(stopped)');
+  r.start();
+};
+
+function hindiVoices() { return speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('hi')); }
+function showVoices() {
+  const v = hindiVoices();
+  vout.textContent = v.length ? v.map(x => `${x.name} (${x.lang})`).join('\n') : 'No Hindi voice found yet (click Speak once, or captions-only fallback).';
+}
+speechSynthesis.onvoiceschanged = showVoices;
+showVoices();
+
+document.getElementById('speak').onclick = () => {
+  const v = hindiVoices();
+  const u = new SpeechSynthesisUtterance('बिजली का बिल बारह सौ चालीस रुपये का है। पैसे का काम है, राहुल से पूछ के करते हैं।');
+  u.lang = 'hi-IN';
+  u.voice = v.find(x => /google/i.test(x.name)) || v[0] || null;
+  u.rate = 0.9;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+  showVoices();
+};
+</script>
+</body>
+</html>
